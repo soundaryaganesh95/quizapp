@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Quiz App with Progress Tracking</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; }
+    .question-box { margin-bottom: 20px; }
+    .options label { display: block; margin: 5px 0; cursor: pointer; }
+    button { margin: 10px 5px 0 0; padding: 8px; cursor: pointer; }
+    #leaderboard { margin-top: 20px; border-top: 1px solid #ccc; padding-top: 10px; }
+  </style>
+</head>
+<body>
+  <h2>📝 Quiz App</h2>
+
+  <div id="quiz"></div>
+  <div>
+    <button id="prevBtn">Previous</button>
+    <button id="nextBtn">Next</button>
+    <button id="submitBtn">Submit Quiz</button>
+    <button id="resetBtn">Reset</button>
+  </div>
+
+  <div id="result"></div>
+
+  <h3>🏆 Leaderboard</h3>
+  <ul id="leaderboard"></ul>
+
+  <script>
+    // Sample quiz questions
+    const questions = [
+      {
+        text: "Which language runs in a web browser?",
+        options: ["Python", "Java", "C", "JavaScript"],
+        answer: "JavaScript"
+      },
+      {
+        text: "What does CSS stand for?",
+        options: ["Central Style Sheets", "Cascading Style Sheets", "Computer Style System", "Creative Styling Syntax"],
+        answer: "Cascading Style Sheets"
+      },
+      {
+        text: "What does HTML stand for?",
+        options: ["Hypertext Markup Language", "Hyper Transfer Markup Language", "HighText Machine Language", "Hyper Tool Multi Language"],
+        answer: "Hypertext Markup Language"
+      }
+    ];
+
+    // Elements
+    const quizEl = document.getElementById("quiz");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const submitBtn = document.getElementById("submitBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const resultEl = document.getElementById("result");
+    const leaderboardEl = document.getElementById("leaderboard");
+
+    let currentQ = 0;
+
+    // Load stored progress
+    function getProgress() {
+      return JSON.parse(sessionStorage.getItem("quizProgress")) || {};
+    }
+
+    function saveProgress(progress) {
+      sessionStorage.setItem("quizProgress", JSON.stringify(progress));
+    }
+
+    // Render a question
+    function renderQuestion() {
+      const q = questions[currentQ];
+      const progress = getProgress();
+      quizEl.innerHTML = `
+        <div class="question-box">
+          <h3>Q${currentQ + 1}. ${q.text}</h3>
+          <div class="options">
+            ${q.options
+              .map(
+                opt => `
+                <label>
+                  <input type="radio" name="q${currentQ}" value="${opt}" 
+                  ${progress[currentQ] === opt ? "checked" : ""}>
+                  ${opt}
+                </label>`
+              )
+              .join("")}
+          </div>
+        </div>
+      `;
+
+      // Save selected option on change
+      document.querySelectorAll(`input[name="q${currentQ}"]`).forEach(radio => {
+        radio.addEventListener("change", () => {
+          let progress = getProgress();
+          progress[currentQ] = radio.value;
+          saveProgress(progress);
+        });
+      });
+    }
+
+    // Navigation
+    nextBtn.addEventListener("click", () => {
+      if (currentQ < questions.length - 1) {
+        currentQ++;
+        renderQuestion();
+      }
+    });
+
+    prevBtn.addEventListener("click", () => {
+      if (currentQ > 0) {
+        currentQ--;
+        renderQuestion();
+      }
+    });
+
+    // Submit quiz
+    submitBtn.addEventListener("click", () => {
+      const progress = getProgress();
+      let score = 0;
+
+      questions.forEach((q, i) => {
+        if (progress[i] === q.answer) score++;
+      });
+
+      resultEl.textContent = `Your Score: ${score}/${questions.length}`;
+
+      // Save to leaderboard in localStorage
+      let leaderboard = JSON.parse(localStorage.getItem("leaderboard")) || [];
+      leaderboard.push({ score, date: new Date().toLocaleString() });
+      localStorage.setItem("leaderboard", JSON.stringify(leaderboard));
+
+      showLeaderboard();
+    });
+
+    // Show leaderboard
+    function showLeaderboard() {
+      let leaderboard = JSON.parse(localStorage.getItem("leaderboard")) || [];
+      leaderboardEl.innerHTML = leaderboard
+        .map(entry => `<li>${entry.date} — ${entry.score}/${questions.length}</li>`)
+        .join("");
+    }
+
+    // Reset quiz
+    resetBtn.addEventListener("click", () => {
+      sessionStorage.clear();
+      localStorage.clear();
+      resultEl.textContent = "";
+      leaderboardEl.innerHTML = "";
+      currentQ = 0;
+      renderQuestion();
+    });
+
+    // Init
+    renderQuestion();
+    showLeaderboard();
+  </script>
+</body>
+</html>
